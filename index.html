@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Temperature Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #667eea;
+            --primary-dark: #5a6fd8;
+            --danger: #e74c3c;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+            --gray: #95a5a6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--dark);
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 1000px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        h1 {
+            color: var(--dark);
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            grid-column: 1 / -1;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--gray);
+            margin-bottom: 30px;
+            font-size: 1.1em;
+            grid-column: 1 / -1;
+        }
+
+        .card {
+            background: var(--light);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .converter-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--dark);
+            font-weight: 600;
+        }
+
+        select, input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        select:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .result {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 25px;
+            margin: 20px 0;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .result.correct {
+            border-color: var(--success);
+            background: rgba(46, 204, 113, 0.05);
+        }
+
+        .result.error {
+            border-color: var(--danger);
+            background: rgba(231, 76, 60, 0.05);
+        }
+
+        .result-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .result-label {
+            color: var(--gray);
+            font-size: 0.9em;
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 25px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .toggle-label {
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--danger);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        .error-banner {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border: 1px solid #f5c6cb;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .error-banner.show {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .formula-info {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            font-size: 0.9em;
+            color: #0066cc;
+        }
+
+        .formula {
+            font-family: monospace;
+            background: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid var(--primary);
+        }
+
+        .stats-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            color: var(--gray);
+        }
+
+        .history-section {
+            margin-top: 20px;
+        }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9em;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-input {
+            font-weight: bold;
+        }
+
+        .history-result {
+            color: var(--gray);
+        }
+
+        .history-error {
+            color: var(--danger);
+            font-size: 0.8em;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: var(--light);
+            color: var(--dark);
+        }
+
+        .btn-secondary:hover {
+            background: #dfe6e9;
+        }
+
+        .conversion-types {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .conversion-type {
+            padding: 15px;
+            text-align: center;
+            background: white;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .conversion-type.active {
+            border-color: var(--primary);
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .accuracy-indicator {
+            height: 5px;
+            background: #e1e5e9;
+            border-radius: 5px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .accuracy-fill {
+            height: 100%;
+            background: var(--success);
+            transition: width 0.5s;
+        }
+
+        .logs-section {
+            grid-column: 1 / -1;
+            margin-top: 20px;
+        }
+
+        .logs-container {
+            background: #2c3e50;
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 5px 0;
+            border-bottom: 1px solid #34495e;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-timestamp {
+            color: var(--gray);
+        }
+
+        .log-error {
+            color: var(--danger);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 20px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .conversion-types {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌡️ Advanced TempConverter</h1>
+        <p class="subtitle">Multi-format temperature conversion with bug simulation</p>
+        
+        <div class="converter-section card">
+            <div class="conversion-types">
+                <div class="conversion-type active" data-type="fahrenheit-celsius">
+                    °F → °C
+                </div>
+                <div class="conversion-type" data-type="celsius-fahrenheit">
+                    °C → °F
+                </div>
+                <div class="conversion-type" data-type="kelvin-celsius">
+                    K → °C
+                </div>
+                <div class="conversion-type" data-type="celsius-kelvin">
+                    °C → K
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="temperatureInput" id="inputLabel">Fahrenheit (°F)</label>
+                <input 
+                    type="number" 
+                    id="temperatureInput" 
+                    placeholder="Enter temperature"
+                    step="0.1"
+                    autofocus
+                >
+            </div>
+
+            <div class="result" id="resultContainer">
+                <div class="result-label" id="resultLabel">Celsius Result</div>
+                <div class="result-value" id="resultValue">--</div>
+                <div class="result-label" id="resultUnit">°C</div>
+                <div class="accuracy-indicator">
+                    <div class="accuracy-fill" id="accuracyFill" style="width: 100%"></div>
+                </div>
+                <div class="result-label" id="accuracyText">Accuracy: 100%</div>
+            </div>
+
+            <div class="toggle-container">
+                <div class="toggle-label">
+                    <span>Failure Mode</span>
+                    <div style="font-size: 0.8em; color: var(--gray); margin-top: 5px;">
+                        Uses incorrect formula when enabled
+                    </div>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="failureToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="error-banner" id="errorBanner">
+                🚨 Calculation anomaly detected (BUG: wrong formula)
+            </div>
+
+            <div class="formula-info">
+                <strong>Current Formula:</strong>
+                <div class="formula" id="currentFormula">°C = (°F - 32) × 5/9</div>
+                <div id="formulaDescription">Standard Fahrenheit to Celsius conversion</div>
+            </div>
+
+            <div class="buttons">
+                <button class="btn-secondary" id="clearBtn">Clear</button>
+                <button class="btn-primary" id="randomBtn">Random Test</button>
+            </div>
+        </div>
+
+        <div class="stats-section card">
+            <h3>Conversion Statistics</h3>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalConversions">0</div>
+                    <div class="stat-label">Total Conversions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="errorRate">0%</div>
+                    <div class="stat-label">Error Rate</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="avgDeviation">0.0</div>
+                    <div class="stat-label">Avg Deviation</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="maxDeviation">0.0</div>
+                    <div class="stat-label">Max Deviation</div>
+                </div>
+            </div>
+
+            <div class="history-section">
+                <h4>Recent Conversions</h4>
+                <div class="history-list" id="historyList">
+                    <!-- History items will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <div class="logs-section card">
+            <h3>Structured Logs</h3>
+            <div class="logs-container" id="logsContainer">
+                <!-- Log entries will be added here -->
+            </div>
+            <div class="buttons">
+                <button class="btn-secondary" id="clearLogsBtn">Clear Logs</button>
+                <button class="btn-primary" id="exportLogsBtn">Export Logs</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class EnhancedTemperatureConverter {
+            constructor() {
+                this.conversionHistory = [];
+                this.stats = {
+                    totalConversions: 0,
+                    totalErrors: 0,
+                    totalDeviation: 0,
+                    maxDeviation: 0
+                };
+                
+                this.initializeElements();
+                this.setupEventListeners();
+                this.updateDisplay();
+            }
+
+            initializeElements() {
+                // Input elements
+                this.temperatureInput = document.getElementById('temperatureInput');
+                this.resultValue = document.getElementById('resultValue');
+                this.resultContainer = document.getElementById('resultContainer');
+                this.failureToggle = document.getElementById('failureToggle');
+                this.errorBanner = document.getElementById('errorBanner');
+                
+                // Labels
+                this.inputLabel = document.getElementById('inputLabel');
+                this.resultLabel = document.getElementById('resultLabel');
+                this.resultUnit = document.getElementById('resultUnit');
+                this.currentFormula = document.getElementById('currentFormula');
+                this.formulaDescription = document.getElementById('formulaDescription');
+                
+                // Stats elements
+                this.totalConversionsEl = document.getElementById('totalConversions');
+                this.errorRateEl = document.getElementById('errorRate');
+                this.avgDeviationEl = document.getElementById('avgDeviation');
+                this.maxDeviationEl = document.getElementById('maxDeviation');
+                this.historyList = document.getElementById('historyList');
+                
+                // Accuracy elements
+                this.accuracyFill = document.getElementById('accuracyFill');
+                this.accuracyText = document.getElementById('accuracyText');
+                
+                // Logs elements
+                this.logsContainer = document.getElementById('logsContainer');
+                
+                // Buttons
+                this.clearBtn = document.getElementById('clearBtn');
+                this.randomBtn = document.getElementById('randomBtn');
+                this.clearLogsBtn = document.getElementById('clearLogsBtn');
+                this.exportLogsBtn = document.getElementById('exportLogsBtn');
+                
+                // Conversion types
+                this.conversionTypes = document.querySelectorAll('.conversion-type');
+                this.currentConversionType = 'fahrenheit-celsius';
+            }
+
+            setupEventListeners() {
+                this.temperatureInput.addEventListener('input', () => this.convert());
+                this.failureToggle.addEventListener('change', () => this.convert());
+                
+                this.clearBtn.addEventListener('click', () => this.clear());
+                this.randomBtn.addEventListener('click', () => this.generateRandomTest());
+                this.clearLogsBtn.addEventListener('click', () => this.clearLogs());
+                this.exportLogsBtn.addEventListener('click', () => this.exportLogs());
+                
+                this.conversionTypes.forEach(type => {
+                    type.addEventListener('click', (e) => {
+                        this.setConversionType(e.target.dataset.type);
+                    });
+                });
+            }
+
+            setConversionType(type) {
+                this.currentConversionType = type;
+                
+                // Update active state
+                this.conversionTypes.forEach(t => t.classList.remove('active'));
+                document.querySelector(`[data-type="${type}"]`).classList.add('active');
+                
+                // Update labels and formulas
+                this.updateLabels();
+                this.convert();
+            }
+
+            updateLabels() {
+                const labels = {
+                    'fahrenheit-celsius': {
+                        input: 'Fahrenheit (°F)',
+                        result: 'Celsius Result',
+                        unit: '°C',
+                        formula: this.failureToggle.checked ? 
+                            '°C = (°F - 32) ÷ 1.5 (BUG)' : 
+                            '°C = (°F - 32) × 5/9',
+                        description: this.failureToggle.checked ? 
+                            'Incorrect formula simulating software bug' : 
+                            'Standard Fahrenheit to Celsius conversion'
+                    },
+                    'celsius-fahrenheit': {
+                        input: 'Celsius (°C)',
+                        result: 'Fahrenheit Result',
+                        unit: '°F',
+                        formula: this.failureToggle.checked ? 
+                            '°F = (°C × 1.5) + 32 (BUG)' : 
+                            '°F = (°C × 9/5) + 32',
+                        description: this.failureToggle.checked ? 
+                            'Incorrect formula simulating software bug' : 
+                            'Standard Celsius to Fahrenheit conversion'
+                    },
+                    'kelvin-celsius': {
+                        input: 'Kelvin (K)',
+                        result: 'Celsius Result',
+                        unit: '°C',
+                        formula: this.failureToggle.checked ? 
+                            '°C = K - 270 (BUG)' : 
+                            '°C = K - 273.15',
+                        description: this.failureToggle.checked ? 
+                            'Incorrect formula simulating software bug' : 
+                            'Standard Kelvin to Celsius conversion'
+                    },
+                    'celsius-kelvin': {
+                        input: 'Celsius (°C)',
+                        result: 'Kelvin Result',
+                        unit: 'K',
+                        formula: this.failureToggle.checked ? 
+                            'K = °C + 270 (BUG)' : 
+                            'K = °C + 273.15',
+                        description: this.failureToggle.checked ? 
+                            'Incorrect formula simulating software bug' : 
+                            'Standard Celsius to Kelvin conversion'
+                    }
+                };
+
+                const current = labels[this.currentConversionType];
+                this.inputLabel.textContent = current.input;
+                this.resultLabel.textContent = current.result;
+                this.resultUnit.textContent = current.unit;
+                this.currentFormula.textContent = current.formula;
+                this.formulaDescription.textContent = current.description;
+            }
+
+            convert() {
+                const inputValue = parseFloat(this.temperatureInput.value);
+                
+                if (isNaN(inputValue)) {
+                    this.resultValue.textContent = '--';
+                    this.hideError();
+                    this.resultContainer.className = 'result';
+                    return;
+                }
+
+                const failureMode = this.failureToggle.checked;
+                let result, expected, accuracy;
+
+                // Perform conversion based on type and failure mode
+                switch (this.currentConversionType) {
+                    case 'fahrenheit-celsius':
+                        expected = (inputValue - 32) * 5/9;
+                        result = failureMode ? (inputValue - 32) / 1.5 : expected;
+                        break;
+                    case 'celsius-fahrenheit':
+                        expected = (inputValue * 9/5) + 32;
+                        result = failureMode ? (inputValue * 1.5) + 32 : expected;
+                        break;
+                    case 'kelvin-celsius':
+                        expected = inputValue - 273.15;
+                        result = failureMode ? inputValue - 270 : expected;
+                        break;
+                    case 'celsius-kelvin':
+                        expected = inputValue + 273.15;
+                        result = failureMode ? inputValue + 270 : expected;
+                        break;
+                }
+
+                // Calculate accuracy
+                accuracy = failureMode ? 
+                    Math.max(0, 100 - (Math.abs(result - expected) / Math.abs(expected)) * 100) : 
+                    100;
+                
+                this.resultValue.textContent = result.toFixed(2);
+                this.updateAccuracyDisplay(accuracy);
+                this.updateLabels();
+
+                if (failureMode) {
+                    this.showError();
+                    this.resultContainer.classList.add('error');
+                    this.resultContainer.classList.remove('correct');
+                } else {
+                    this.hideError();
+                    this.resultContainer.classList.add('correct');
+                    this.resultContainer.classList.remove('error');
+                }
+
+                this.logConversion(inputValue, result, expected, failureMode, accuracy);
+                this.updateHistory(inputValue, result, failureMode);
+                this.updateStats(inputValue, result, expected, failureMode);
+            }
+
+            updateAccuracyDisplay(accuracy) {
+                this.accuracyFill.style.width = `${accuracy}%`;
+                this.accuracyText.textContent = `Accuracy: ${accuracy.toFixed(1)}%`;
+                
+                // Update color based on accuracy
+                if (accuracy >= 90) {
+                    this.accuracyFill.style.background = '#2ecc71';
+                } else if (accuracy >= 70) {
+                    this.accuracyFill.style.background = '#f39c12';
+                } else {
+                    this.accuracyFill.style.background = '#e74c3c';
+                }
+            }
+
+            showError() {
+                this.errorBanner.classList.add('show');
+            }
+
+            hideError() {
+                this.errorBanner.classList.remove('show');
+            }
+
+            logConversion(input, result, expected, failureMode, accuracy) {
+                const logEntry = {
+                    timestamp: new Date().toISOString(),
+                    function: this.currentConversionType,
+                    input: input,
+                    result: parseFloat(result.toFixed(4)),
+                    expected: parseFloat(expected.toFixed(4)),
+                    delta: parseFloat(Math.abs(result - expected).toFixed(4)),
+                    accuracy: parseFloat(accuracy.toFixed(2)),
+                    errorCode: failureMode ? 'BUG_WRONG_FORMULA' : null,
+                    failureMode: failureMode,
+                    conversionType: this.currentConversionType
+                };
+
+                // Console log (structured JSON)
+                console.log('Temperature Conversion Log:', JSON.stringify(logEntry, null, 2));
+
+                // UI log
+                this.addLogToUI(logEntry);
+            }
+
+            addLogToUI(logEntry) {
+                const logEl = document.createElement('div');
+                logEl.className = 'log-entry';
+                
+                const time = new Date(logEntry.timestamp).toLocaleTimeString();
+                const resultStr = logEntry.result.toFixed(2);
+                const expectedStr = logEntry.expected.toFixed(2);
+                
+                logEl.innerHTML = `
+                    <span class="log-timestamp">[${time}]</span>
+                    ${logEntry.conversionType}: ${logEntry.input} → ${resultStr}
+                    ${logEntry.failureMode ? 
+                        `<span class="log-error"> (Expected: ${expectedStr}, Δ: ${logEntry.delta})</span>` : 
+                        ''}
+                `;
+                
+                this.logsContainer.prepend(logEl);
+                
+                // Keep only last 10 logs in UI
+                if (this.logsContainer.children.length > 10) {
+                    this.logsContainer.removeChild(this.logsContainer.lastChild);
+                }
+            }
+
+            updateHistory(input, result, failureMode) {
+                const historyItem = {
+                    input: input,
+                    result: result,
+                    failureMode: failureMode,
+                    type: this.currentConversionType,
+                    timestamp: new Date()
+                };
+                
+                this.conversionHistory.unshift(historyItem);
+                
+                // Keep only last 5 history items
+                if (this.conversionHistory.length > 5) {
+                    this.conversionHistory.pop();
+                }
+                
+                this.updateHistoryUI();
+            }
+
+            updateHistoryUI() {
+                this.historyList.innerHTML = '';
+                
+                this.conversionHistory.forEach(item => {
+                    const historyEl = document.createElement('div');
+                    historyEl.className = 'history-item';
+                    
+                    const typeMap = {
+                        'fahrenheit-celsius': '°F→°C',
+                        'celsius-fahrenheit': '°C→°F',
+                        'kelvin-celsius': 'K→°C',
+                        'celsius-kelvin': '°C→K'
+                    };
+                    
+                    historyEl.innerHTML = `
+                        <div>
+                            <span class="history-input">${item.input}${typeMap[item.type].split('→')[0]}</span>
+                            <span> → </span>
+                            <span class="history-result">${item.result.toFixed(2)}${typeMap[item.type].split('→')[1]}</span>
+                        </div>
+                        ${item.failureMode ? '<div class="history-error">BUG</div>' : ''}
+                    `;
+                    
+                    this.historyList.appendChild(historyEl);
+                });
+            }
+
+            updateStats(input, result, expected, failureMode) {
+                this.stats.totalConversions++;
+                
+                if (failureMode) {
+                    this.stats.totalErrors++;
+                    const deviation = Math.abs(result - expected);
+                    this.stats.totalDeviation += deviation;
+                    this.stats.maxDeviation = Math.max(this.stats.maxDeviation, deviation);
+                }
+                
+                this.totalConversionsEl.textContent = this.stats.totalConversions;
+                this.errorRateEl.textContent = `${((this.stats.totalErrors / this.stats.totalConversions) * 100).toFixed(1)}%`;
+                this.avgDeviationEl.textContent = this.stats.totalErrors > 0 ? 
+                    (this.stats.totalDeviation / this.stats.totalErrors).toFixed(2) : '0.0';
+                this.maxDeviationEl.textContent = this.stats.maxDeviation.toFixed(2);
+            }
+
+            clear() {
+                this.temperatureInput.value = '';
+                this.resultValue.textContent = '--';
+                this.hideError();
+                this.resultContainer.className = 'result';
+                this.updateAccuracyDisplay(100);
+            }
+
+            generateRandomTest() {
+                const randomTemp = Math.round((Math.random() * 200 - 50) * 10) / 10; // -50 to 150
+                this.temperatureInput.value = randomTemp;
+                this.convert();
+            }
+
+            clearLogs() {
+                this.logsContainer.innerHTML = '';
+            }
+
+            exportLogs() {
+                const logs = [];
+                for (let child of this.logsContainer.children) {
+                    logs.push(child.textContent);
+                }
+                
+                const blob = new Blob([logs.join('\n')], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `temperature-logs-${new Date().toISOString().split('T')[0]}.txt`;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            updateDisplay() {
+                this.updateLabels();
+                this.updateHistoryUI();
+            }
+        }
+
+        // Initialize the converter when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new EnhancedTemperatureConverter();
+        });
+    </script>
+</body>
+</html>
